@@ -80,6 +80,12 @@ export default function App(): React.ReactElement {
     // Unpinned on purpose for this first on-device smoke test — certificate
     // pinning is native work not yet done (CONTRACT.md §5). `isRelease: false`
     // below is what keeps `assertPinnedTransport` from refusing this.
+    //
+    // TODO(T5): once OkHttp CertificatePinner is wired in MainApplication.kt
+    // (Android) and URLSession delegate is wired for iOS, replace these two
+    // lines with:
+    //   transport: new PinnedFetchTransport(),   (import from ./src/native/pinnedTransport.rn.js)
+    //   isRelease: true,
     transport: new FetchTransport(),
     bindingStore: new SecureStoreBindingStore(),
     platform: 'android',
