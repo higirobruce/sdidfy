@@ -14,26 +14,32 @@ speaks it byte-for-byte, minus the simulator's attack affordances.
 
 | Area | Status |
 |------|--------|
-| `src/core/**` — protocol client, keystore/biometric/attestation interfaces, error mapping, T7 pending logic | **Real and tested.** Plain TypeScript, zero React Native imports, 96 vitest tests |
+| `src/core/**` — protocol client, keystore/biometric/attestation interfaces, error mapping, T7 pending logic | **Real and tested.** Plain TypeScript, zero React Native imports, 99 vitest tests |
 | `src/i18n/**` — rw (default) / en / fr | **Real and tested.** Completeness, placeholder parity and fallback order are enforced by tests |
-| `src/native/contract.ts` + `CONTRACT.md` | **Mostly specification only.** `SdidKeyStore` (§1) has a first Kotlin/Swift pass in `src/native/android/` and `src/native/ios/` — written, **never compiled or linked into a real project**, see those directories' READMEs. Its DER→raw `r‖s` signature conversion (§1.4) — the one piece that's pure logic, not platform API — is verified by an independent TypeScript port in `src/native/der-signature.spec.ts` against 2000+ real ECDSA signatures. `SdidAttestation`/`SdidBiometrics`/`SdidFaceCapture` (§2–§4) remain specification only |
+| `src/native/contract.ts` + `CONTRACT.md` | **All four modules have a first Kotlin/Swift pass** — `src/native/android/`, `src/native/ios/` — written against the contract, **never compiled or linked into a real project**, see those directories' READMEs. The DER→raw `r‖s` signature conversion (§1.4) — the one piece that's pure logic, not platform API — is verified by an independent TypeScript port in `src/native/der-signature.spec.ts` against 2000+ real ECDSA signatures. `SdidFaceCapture` (§4) has real camera-session/memory-discipline code but a declared, throwing liveness/PAD seam (`PadVerifier`) — that vendor decision is still **OPEN** |
 | `src/native/*.rn.ts` | Written, **never compiled** — `react-native` is not installed here |
-| `src/ui/**` | Written, **never rendered** — no Metro, no simulator, no device |
+| `src/ui/**` | Visually validated live in Expo Go on a real phone, via a throwaway mock-backed harness outside this workspace (never committed) that imports these files unmodified — but never rendered inside this package's own build, and has no automated component tests |
 | Push (FCM/APNs) | **Not implemented here.** The app polls `GET /v1/device/ciba/pending`. As of the runbook this repo was built against, broker-side push was wake-only *and log-only* (runbook §1); if a device-token registration endpoint has since landed on the broker, add the registration call to `ProtocolClient` and keep the pull — the payload stays untrusted either way (T6) |
 | Certificate pinning (T5) | **Not implemented.** Native work (CONTRACT.md §5). `assertPinnedTransport()` exists so a release build fails closed instead of shipping unpinned |
 | Strict-mode attestation | **Blocked** on the broker's Play Integrity decoder seam and real app identifiers (runbook §10) |
 
-> **No code in this package has ever run on a phone.** It has never been
-> bundled by Metro, never launched in a simulator, never signed anything with a
-> Secure Enclave or a StrongBox key. The Phase 2 exit criterion — "real phone
-> enrols against mock SDID, then approves a CIBA login with a real
-> hardware-backed signature" (09 §2) — is **not met** and cannot be met without
-> the native work in `src/native/CONTRACT.md`.
+> **No code in this package has run inside its own build.** `src/ui` has been
+> exercised live on a real phone, but only via a throwaway Expo Go harness
+> (mock-backed, gitignored, outside the pnpm workspace) that imports these
+> files unmodified — this package itself has never been bundled by Metro,
+> never launched in a simulator or device build, and never signed anything
+> with a Secure Enclave or a StrongBox key. The Phase 2 exit criterion —
+> "real phone enrols against mock SDID, then approves a CIBA login with a
+> real hardware-backed signature" (09 §2) — is **not met** and cannot be met
+> without wiring the native modules in `src/native/CONTRACT.md` into a real
+> `expo prebuild` project (see `src/native/android/README.md` /
+> `src/native/ios/README.md`).
 
 What *is* established is that the protocol logic, the challenge-payload
 discipline, the error mapping and the localisation are correct and provably so
-under `vitest`, and that the native contract they sit on is written down
-precisely enough to implement against.
+under `vitest`; that the screens render and flow correctly end-to-end against
+a mock backend on real hardware; and that the native contract they both sit on
+is written down precisely enough to implement against.
 
 ---
 
@@ -52,9 +58,9 @@ src/core/      pure TypeScript — runs and is tested under vitest
   testing/         ⚠ DEV/TEST ONLY doubles — must be excluded from release bundles
 src/i18n/      rw (source of truth) / en / fr + a ~60-line type-safe lookup
 src/native/    contract.ts (typechecked) · CONTRACT.md (Swift/Kotlin spec) · *.rn.ts glue
-  android/         SdidKeyStore Kotlin — written, never compiled, not in a Gradle project yet
-  ios/             SdidKeyStore Swift/Obj-C — written, never compiled, not in an Xcode project yet
-src/ui/        React Native screens
+  android/         all four modules' Kotlin — written, never compiled, not in a Gradle project yet
+  ios/             all four modules' Swift/Obj-C — written, never compiled, not in an Xcode project yet
+src/ui/        React Native screens — flows validated live in Expo Go, no automated tests
 docs/          rn-dependencies.md — the RN packages needed, none installed
 ```
 
@@ -87,20 +93,20 @@ pnpm --filter @sdid/mobile build       # same scope, emits dist/
 
 ### Why `tsconfig.json` excludes `src/ui` and `src/native/*.rn.ts`
 
-Those files import `react` and `react-native`, which are **not installed** —
-installing them here would break the workspace for every other package until a
-full native toolchain exists. So:
+`react` and `react-native` **are now installed** (this package has a real Expo
+dev-client project, see "Getting this onto a device" below) — but
+`tsconfig.json` still doesn't cover `src/ui`/`src/native/*.rn.ts`, on purpose:
 
 - **`tsconfig.json`** (used by `typecheck`, `build`, and CI) covers `src/core`,
   `src/i18n` and `src/native/contract.ts`. That is every security-critical
-  decision in the app, and it is green.
-- **`tsconfig.app.json`** covers everything including the UI. It **fails today**
-  by design; run it after installing `docs/rn-dependencies.md`:
+  decision in the app, and it stays green and dependency-light regardless of
+  what happens to the RN toolchain.
+- **`tsconfig.app.json`** covers everything including the UI, and now passes:
   `pnpm --filter @sdid/mobile exec tsc -p tsconfig.app.json --noEmit`.
 
-The trade-off is stated rather than hidden: the UI is unchecked TypeScript until
-someone installs RN. Keeping the workspace green for the other agents working in
-this repo was the higher priority.
+Keeping the two configs separate (rather than merging now that both pass) is
+deliberate: the security-critical half of this app should never be able to
+fail to typecheck because of an unrelated UI or RN-version problem.
 
 ### Metro and `.js` extensions
 
@@ -121,22 +127,30 @@ Also exclude the test doubles from release bundles:
 config.resolver.blockList = [/src[\\/]core[\\/]testing[\\/].*/];
 ```
 
+`@sdid/shared`'s barrel also re-exports `mock-biometrics.js`, which imports
+`node:crypto` for `createHash('sha256')` — legitimate there (a Node-run
+dev/test helper), but unresolvable under Metro/Hermes, and it breaks the
+whole import graph even for code that never calls that export. `metro.config.js`
+redirects `node:crypto` to `metro/node-crypto-shim.js`, which implements only
+the one function actually reachable, via `@noble/hashes`. See that file's own
+comment for the full story; `docs/rn-dependencies.md`'s dependency list
+includes `@noble/hashes` for exactly this reason.
+
 ---
 
 ## Getting this onto a device (the honest list)
 
 1. **Install the RN dependency set** — `docs/rn-dependencies.md`. Nothing below
    works until this is done.
-2. **Write the four native modules** — `src/native/CONTRACT.md` §1–§4. This is
-   the real work: Secure Enclave / StrongBox key generation with per-operation
-   biometric auth, Play Integrity + App Attest, biometric capability checks, and
-   a PAD-capable face capture. `SdidKeyStore` (§1) has a first pass in
-   `src/native/android/` and `src/native/ios/` — drop it into the generated
-   project per those directories' READMEs, then unit-test the DER → raw `r||s`
-   conversion (§1.4) against known vectors before trusting anything else in
-   it. `SdidAttestation`, `SdidBiometrics` and `SdidFaceCapture` (§2–§4) still
-   need writing from scratch; budget for the liveness SDK selection (§4, still
-   **OPEN**).
+2. **Wire the four native modules into a generated project** —
+   `src/native/CONTRACT.md` §1–§4. All four have a first Kotlin/Swift pass in
+   `src/native/android/` and `src/native/ios/` — drop them into the project
+   `expo prebuild` generates, per those directories' READMEs, then unit-test
+   the DER → raw `r||s` conversion (§1.4) against known vectors before
+   trusting anything else. None of it has compiled or run on a device yet.
+   `SdidFaceCapture` (§4) also needs a PAD/liveness SDK selected and wired
+   into `PadVerifier` — still **OPEN** — before a real capture can succeed;
+   until then it fails closed with `E_CAPTURE_LIVENESS_FAILED` by design.
 3. **Wire certificate pinning** — CONTRACT.md §5, then pass a pinned transport
    into `createApp()`; `assertPinnedTransport` refuses an unpinned one in
    release.
@@ -191,9 +205,13 @@ config.resolver.blockList = [/src[\\/]core[\\/]testing[\\/].*/];
 
 ## Known gaps
 
-- No component tests for `src/ui` — the screens have never been rendered.
+- No automated component tests for `src/ui` — validated by manual flow-testing
+  live in Expo Go, not by a test suite.
 - No push; polling only.
-- `SdidFaceCapture` has no PAD SDK chosen; the liveness score the client sends
-  is whatever the native module reports, and nothing here validates it.
+- `SdidFaceCapture`'s native camera-session code is written, but its
+  liveness/PAD verdict is a declared, throwing seam (`PadVerifier`) until a
+  PAD SDK is chosen (still **OPEN**) — no capture can succeed before then, and
+  once one is wired in, the liveness score the client sends is whatever that
+  SDK reports; nothing here re-validates it independently.
 - Offline authentication is out of scope for v1 (decision #7); every flow here
   requires the broker.

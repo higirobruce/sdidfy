@@ -3,27 +3,38 @@
   "version": "0.1.0",
   "private": true,
   "description": "Citizen mobile authenticator for the SDID Auth Bridge (spec 05). src/core is plain TypeScript and runs under vitest; src/ui and src/native/*.rn.ts need a React Native toolchain (see README).",
-  "main": "dist/core/index.js",
+  "main": "node_modules/expo/AppEntry.js",
   "types": "dist/core/index.d.ts",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "android": "expo run:android"
   },
   "dependencies": {
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
+    "@noble/hashes": "^1.8.0",
     "@sdid/shared": "workspace:*",
+    "expo": "^57.0.17",
+    "expo-dev-client": "~57.0.16",
+    "expo-font": "~57.0.1",
+    "expo-secure-store": "~57.0.2",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-safe-area-context": "~5.7.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@types/react": "^19.2.18",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
   },
   "comment:react-native-dependencies": [
-    "The React Native / Expo dependency set this app needs is deliberately NOT",
-    "installed in this monorepo and NOT listed above. Adding it here would break",
-    "`pnpm --filter @sdid/mobile typecheck|test` for everyone until a full native",
-    "toolchain exists. The exact package list, versions and rationale live in",
-    "docs/rn-dependencies.md; the README explains the split."
+    "The React Native / Expo dependency set docs/rn-dependencies.md plans for is",
+    "now installed (as of the first real on-device dev-client build). `main` now",
+    "points at Expo's AppEntry so `expo run:android`/`run:ios` can find the root",
+    "App.tsx. `tsconfig.json` (typecheck/test/CI) still covers only src/core,",
+    "src/i18n and the native contracts — see tsconfig.app.json for the rest."
   ]
 }

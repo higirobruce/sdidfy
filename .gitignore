@@ -13,3 +13,6 @@ dump.rdb
 # Local-only Expo Go preview (mock-backed UI/flow smoke test) — not a
 # workspace member, never committed. See mobile-preview/README.md.
 /mobile-preview/
+
+# Expo local state (device list, dev-server logs) — per-machine, not shared.
+apps/mobile/.expo/
