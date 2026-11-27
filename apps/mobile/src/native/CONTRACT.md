@@ -1,14 +1,20 @@
 # Native module contract — what a mobile engineer must implement
 
-> **Status: mostly specification only.** `SdidKeyStore` (§1) now has a first
-> Kotlin/Swift implementation — [`android/`](./android/), [`ios/`](./ios/) —
-> written against this contract but **never compiled, linked, or run on
-> hardware**; see those directories' READMEs for exactly what's missing
-> before that's true, including two spots where implementing it surfaced a
-> gap in this document (§1.1's `KeyInfo.getSecurityLevel()` API-level
-> assumption, §1.3's `LAContext` API). `SdidAttestation` (§2), `SdidBiometrics`
-> (§3) and `SdidFaceCapture` (§4) remain specification only — no Swift or
-> Kotlin for those exists anywhere in this repository.
+> **Status: all four modules have a first Kotlin/Swift implementation** —
+> [`android/`](./android/), [`ios/`](./ios/) — written against this contract
+> but **never compiled, linked, or run on hardware**; see those directories'
+> READMEs for exactly what's missing before that's true. Implementing
+> surfaced gaps in this document along the way, fixed in place: §1.1's
+> `KeyInfo.getSecurityLevel()` API-level assumption, §1.3's `LAContext` API,
+> and §4's liveness trigger, which the PAD SDK itself should own once one is
+> chosen — until then both platforms ship a manual capture button as a
+> placeholder, not a substitute.
+>
+> `SdidFaceCapture` (§4) is real camera-session and memory-discipline code,
+> but its liveness/PAD verdict is a **declared, throwing seam**
+> (`PadVerifier`/`NotConfiguredPadVerifier` on both platforms) — the module
+> refuses to fabricate a passing or failing liveness score rather than guess
+> at a vendor decision that is still **OPEN**.
 >
 > Everything below describes native code that must be written, compiled and
 > tested on real hardware. It is written as a contract precisely so that the

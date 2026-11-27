@@ -7,7 +7,9 @@
  *
  *   import { NativeKeyStore } from './native/keystore.rn.js';
  *
- * See ./CONTRACT.md for the Swift/Kotlin each module must implement. None of
- * it exists yet — that is stated there, loudly.
+ * See ./CONTRACT.md for the Swift/Kotlin each module must implement, and its
+ * status banner for how far that native code has actually gotten — as of
+ * this writing, written against the contract but never compiled or run on
+ * hardware.
  */
 export * from './contract.js';
