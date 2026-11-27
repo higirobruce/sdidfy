@@ -420,6 +420,48 @@ a fresh nonce for every enrolment attempt**, including retries after a failure.
 Strict mode is wired, tested against stubbed verdicts, and guard-railed — but it cannot serve real citizens until:
 
 1. **Play Integrity credentials.** `apps/broker/src/trust/play-integrity.decoder.ts` is a declared, throwing seam: no GoR service account exists for the Play console project, so `decodeIntegrityToken` cannot be called. Until it is implemented, Android strict enrolment fails closed with 503. Implementing it is a one-function swap.
+
+   **Getting there is an organisational/account process, not an engineering
+   task — no amount of code changes here substitutes for it, and it needs
+   someone with authority to act as GoR's Play Console account, a payment
+   method, and (for a government publisher) identity/organisation
+   verification. The steps:**
+
+   1. **Create (or identify) the Google Play Console developer account** that
+      will publish the RwandaPass app — <https://play.google.com/console/signup>.
+      For a government body this is normally an **Organization** account, which
+      Google verifies against official registration documents; budget days,
+      not minutes, for that review. One-time $25 registration fee.
+   2. **Create an app listing** in that Play Console account (it does not need
+      to be published or even reach internal testing — Play Integrity works
+      against a *registered* app, draft is enough) with the exact package name
+      this repo uses: `com.sdid.authenticator` (or whatever `app.json`'s
+      `android.package` is renamed to per decision — keep the two in sync).
+   3. **Link a Google Cloud project** to that Play Console app: Play Console →
+      the app → **Monetization setup** (or **App integrity**, depending on
+      Console version) → link/create a Cloud project. This is what produces
+      the **cloud project number** — a plain integer, e.g. `123456789012`.
+   4. **Enable the Play Integrity API** on that same Cloud project in Google
+      Cloud Console: APIs & Services → Library → search "Play Integrity API" →
+      Enable.
+   5. **Hand the cloud project number to this repo** in two places:
+      - `apps/mobile/src/native/android/SdidAttestationModule.kt`'s
+        `CLOUD_PROJECT_NUMBER` constant (currently `0L`, deliberately a
+        fail-loud placeholder — see that file's comment).
+      - The broker's own config once `play-integrity.decoder.ts` is
+        implemented (it needs the project number too, to verify tokens
+        server-side via the Play Integrity `decodeIntegrityToken` API).
+   6. **Sign the release build with the same certificate** whose SHA-256 goes
+      into `ANDROID_CERT_SHA256_DIGESTS` (item 2 below) — Play Integrity
+      verifies the calling app's signing certificate against what Play
+      Console has on record for that package name, so a debug-keystore build
+      will never pass a real check even with a valid project number.
+
+   What *this session's tooling* can do once that account and project number
+   exist: swap the constant, implement `play-integrity.decoder.ts` against
+   the real API, and wire the broker config — all in minutes. What it cannot
+   do: create the Play Console account, accept its terms, pay the fee, or
+   stand in for GoR's identity verification.
 2. **App identifiers.** `ANDROID_PACKAGE_NAME`, `ANDROID_CERT_SHA256_DIGESTS` and `IOS_APP_ID` need the real published app's values — they arrive with the Phase 2 React Native build, not before.
 3. **iOS trust anchors and production flag.** App Attest chains verify to Apple's App Attest root; `IOS_ATTESTATION_PRODUCTION=true` is required or a dev-provisioned build attests successfully against production.
 4. **A real client.** `device-sim` emits mock tokens; only the native app can produce tokens a real verifier accepts. Strict mode and the simulator are mutually exclusive by design (`sim` is refused in strict).
