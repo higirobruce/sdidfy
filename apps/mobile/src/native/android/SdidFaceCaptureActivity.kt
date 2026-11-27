@@ -46,6 +46,9 @@ class SdidFaceCaptureActivity : ComponentActivity() {
 
   private var cameraProvider: ProcessCameraProvider? = null
   private var imageCapture: ImageCapture? = null
+  // Held as a field so onRequestPermissionsResult can call startCamera(previewView)
+  // without navigating the view hierarchy — that cast crashes (T9637).
+  private lateinit var previewView: PreviewView
 
   companion object {
     const val EXTRA_INSTRUCTION = "instruction"
@@ -62,7 +65,7 @@ class SdidFaceCaptureActivity : ComponentActivity() {
     val instruction = intent.getStringExtra(EXTRA_INSTRUCTION).orEmpty()
     val cancelLabel = intent.getStringExtra(EXTRA_CANCEL_LABEL).orEmpty()
 
-    val previewView = PreviewView(this)
+    previewView = PreviewView(this)
     val instructionText = TextView(this).apply {
       text = instruction // already localised (05 §7); rendered verbatim
       gravity = Gravity.CENTER
@@ -106,7 +109,7 @@ class SdidFaceCaptureActivity : ComponentActivity() {
     super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     if (requestCode != CAMERA_PERMISSION_REQUEST) return
     if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-      startCamera(findViewById<FrameLayout>(android.R.id.content).getChildAt(0) as PreviewView)
+      startCamera(previewView)
     } else {
       finishWithError("E_CAPTURE_UNAVAILABLE", "camera permission refused")
     }

@@ -8,10 +8,9 @@ CONTRACT.md §0's ground rule — every module must compile for a real device
 and a simulator — is met for Android debug builds only; release builds and
 the simulator are still unexercised, and *compiling* is not *working*:
 
-- `SdidFaceCaptureActivity` crashes on the camera-permission grant path —
-  `onRequestPermissionsResult` casts `android.R.id.content`'s first child to
-  `PreviewView`, but that child is the activity's own root `FrameLayout`.
-  Keep a field reference to the `PreviewView` built in `onCreate` instead.
+- `SdidFaceCaptureActivity`: the `onRequestPermissionsResult` crash (cast of
+  `android.R.id.content`'s first child to `PreviewView`) is fixed — `previewView`
+  is now held as a class field set in `onCreate`. **Not re-verified on device.**
 - `SdidAttestation` cannot succeed at all until a Play Console project
   exists (`CLOUD_PROJECT_NUMBER`, §6 and runbook §10), and never from a
   side-loaded debug build regardless.
@@ -19,10 +18,11 @@ the simulator are still unexercised, and *compiling* is not *working*:
   device, but no run of either has been recorded as verified here, and
   neither has automated coverage on hardware. Treat them as unproven.
 
-**These files are the source of record; `apps/mobile/android/app/src/main/
-java/com/sdid/authenticator/**` holds byte-identical copies.** Nothing
-enforces that — edit both, or collapse the duplication, before the two
-drift.
+**These files are the single source of record.** The former byte-identical
+copies in `apps/mobile/android/app/src/main/java/com/sdid/authenticator/**`
+are deleted; `android/app/build.gradle` adds this directory to
+`sourceSets.main.java.srcDirs` so Gradle compiles from here directly. If you
+run `expo prebuild --clean`, re-add the `sourceSets` block (see §2a below).
 
 Sections 1–5 cover `SdidKeyStore`; §6 covers the other three modules. They
 are kept as instructions rather than rewritten as history because
@@ -37,21 +37,40 @@ pnpm --filter @sdid/mobile exec expo prebuild --platform android
 
 This produces `apps/mobile/android/`. Nothing below works before this step.
 
-## 2. Place the module
+## 2. Place the modules
 
-Copy (or symlink) both files into the generated tree, e.g.:
+**Current state: already done.** `android/app/build.gradle` adds
+`src/native/android` as a Gradle source root via `sourceSets.main.java.srcDirs`,
+so all files in this directory are compiled directly — no copying or symlinking.
+Kotlin does not require the directory tree to match the package name, so the
+flat layout here (`*.kt` with their package declarations) compiles correctly.
 
+### 2a. If you re-run `expo prebuild --clean`
+
+`expo prebuild --clean` regenerates `android/app/build.gradle` and loses the
+sourceSets entry. After running it, re-add this block inside the `android {}`
+closure:
+
+```groovy
+// Source of record for the four SDID native modules is
+// apps/mobile/src/native/android/ — wired here directly so there is one
+// copy. If you run `expo prebuild --clean`, re-add this block.
+sourceSets {
+    main {
+        java.srcDirs += [file('../../src/native/android')]
+    }
+}
 ```
-android/app/src/main/java/com/sdid/authenticator/keystore/SdidKeyStoreModule.kt
-android/app/src/main/java/com/sdid/authenticator/keystore/SdidKeyStorePackage.kt
-```
 
-The package name `com.sdid.authenticator.keystore` is a placeholder — rename
-both the `package` declaration and the directory to match whatever
+**Do not copy or symlink the module files back into the generated tree** —
+doing so creates a duplicate class definition that fails compilation.
+
+The package name `com.sdid.authenticator.*` in each file's declaration is a
+placeholder — rename all four `package` lines to match whatever
 `android.package` ends up in `app.json` once that's decided, **and** keep it
 identical to `ANDROID_PACKAGE_NAME` on the broker (`runbook.md` §10) — a
-mismatch there fails every strict-mode attestation with a uniform rejection
-and no other clue.
+mismatch fails every strict-mode attestation with a uniform rejection and no
+other clue.
 
 ## 3. Register the package
 
