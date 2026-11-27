@@ -15,6 +15,7 @@ import type { PersistedBinding } from '../../core/types.js';
 import { Button, Card, ErrorBanner, Screen } from '../components.js';
 import { useApp } from '../context.js';
 import { activityActionKey } from './ActivityScreen.js';
+import { formatTime } from './format.js';
 import { colors, spacing, typography } from '../theme.js';
 
 /** How often to pull while the app is in the foreground. */
@@ -127,15 +128,6 @@ export function HomeScreen({
       </Screen>
     </ScrollView>
   );
-}
-
-/**
- * Dates and times follow the device locale (05 §7: "full localisation …
- * dates"). `Intl` is available in Hermes with `intl` enabled — see README.
- */
-export function formatTime(iso: string): string {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
 }
 
 const styles = StyleSheet.create({

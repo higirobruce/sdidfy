@@ -25,7 +25,7 @@ import {
   type DeviceStatus,
 } from '../components.js';
 import { useApp } from '../context.js';
-import { formatTime } from './HomeScreen.js';
+import { formatTime } from './format.js';
 import { colors, spacing, typography } from '../theme.js';
 
 function statusKey(status: DeviceListItem['status']): MessageKey {

@@ -15,10 +15,12 @@ import { FetchTransport } from './src/core/transport.js';
 import type { AttestationPayload } from './src/core/wire.js';
 import { SecureStoreBindingStore } from './src/native/bindingStore.rn.js';
 
-// LAN address of `pnpm broker:dev` on the machine running Metro — a physical
-// phone can't resolve `localhost`. Update this if that machine's address
-// changes (see `ipconfig getifaddr en0`).
-const BROKER_URL = 'http://192.168.201.112:3100';
+// Physical devices can't resolve `localhost`, so set EXPO_PUBLIC_BROKER_URL
+// to the LAN address of `pnpm broker:dev` before running (e.g. the output of
+// `ipconfig getifaddr en0`). Simulators/emulators work with the default.
+// Expo exposes `EXPO_PUBLIC_*` variables at bundle time (not at runtime) —
+// set in `.env.local` or via the shell before `pnpm --filter @sdid/mobile android`.
+const BROKER_URL = process.env['EXPO_PUBLIC_BROKER_URL'] ?? 'http://localhost:3100';
 
 /**
  * **TEST-ONLY.** Real Play Integrity is blocked on an external, out-of-repo

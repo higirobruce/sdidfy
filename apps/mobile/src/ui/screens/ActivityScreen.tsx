@@ -14,7 +14,7 @@ import type { ActivityItem } from '../../core/wire.js';
 import type { MessageKey } from '../../i18n/types.js';
 import { Button, Card, ErrorBanner, ResultPill, Screen, type ActivityResult } from '../components.js';
 import { useApp } from '../context.js';
-import { formatTime } from './HomeScreen.js';
+import { formatTime } from './format.js';
 import { colors, spacing, typography } from '../theme.js';
 
 /** Broker audit action (packages/shared/src/audit.ts) → localised label. */
