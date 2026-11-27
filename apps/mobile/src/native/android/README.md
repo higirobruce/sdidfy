@@ -1,16 +1,33 @@
 # Android — wiring the native modules into a real project
 
-**Status: written, never compiled.** There is no `android/` directory in
-this repo — nobody has run `expo prebuild` (or `npx expo run:android`) here,
-because that needs a working Android SDK/Gradle toolchain this environment
-doesn't have and can't verify. All eight files in this directory are real,
-complete Kotlin against the four `*NativeModule` interfaces in
-`../contract.ts`, but none of them have ever been built, and CONTRACT.md §0's
-own ground rule — every module must compile for a real device and a
-simulator — is unmet until someone with a device does the following.
+**Status: compiled, installed, and running on a real device.** `expo
+prebuild` has been run; the generated project is committed at
+`apps/mobile/android/`, every step below (1–6) is already applied there, and
+`pnpm --filter @sdid/mobile android` produces a debug APK that launches.
+CONTRACT.md §0's ground rule — every module must compile for a real device
+and a simulator — is met for Android debug builds only; release builds and
+the simulator are still unexercised, and *compiling* is not *working*:
 
-This section (1–5) covers `SdidKeyStore`. §6 below covers the other three
-modules' additional wiring.
+- `SdidFaceCaptureActivity` crashes on the camera-permission grant path —
+  `onRequestPermissionsResult` casts `android.R.id.content`'s first child to
+  `PreviewView`, but that child is the activity's own root `FrameLayout`.
+  Keep a field reference to the `PreviewView` built in `onCreate` instead.
+- `SdidAttestation` cannot succeed at all until a Play Console project
+  exists (`CLOUD_PROJECT_NUMBER`, §6 and runbook §10), and never from a
+  side-loaded debug build regardless.
+- `SdidKeyStore` and `SdidBiometrics` are loaded and reachable on the
+  device, but no run of either has been recorded as verified here, and
+  neither has automated coverage on hardware. Treat them as unproven.
+
+**These files are the source of record; `apps/mobile/android/app/src/main/
+java/com/sdid/authenticator/**` holds byte-identical copies.** Nothing
+enforces that — edit both, or collapse the duplication, before the two
+drift.
+
+Sections 1–5 cover `SdidKeyStore`; §6 covers the other three modules. They
+are kept as instructions rather than rewritten as history because
+`expo prebuild --clean`, an Expo upgrade, or a fresh clone on another
+machine can regenerate that tree and drop every hand edit.
 
 ## 1. Generate the project
 
